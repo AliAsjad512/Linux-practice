@@ -582,6 +582,30 @@ Verify:
 grep devops /etc/group
 ```
 
+
+# User Account Expiry
+
+```bash
+adduser -e 2023-12-07 kareem
+chage -l kareem
+```
+
+## `adduser -e 2023-12-07 kareem`
+
+Creates user `kareem` whose account **expires** on 2023-12-07 (`-e` = expire date).
+
+**Use it for:** temporary accounts (contractors, interns) that should lock automatically.
+
+> On Ubuntu, use `useradd -m -e 2023-12-07 kareem` instead (Ubuntu's `adduser` doesn't support `-e`).
+
+## `chage -l kareem`
+
+Lists the user's password and account expiry settings (`-l` = list).
+
+**Use it for:** checking why a user can't log in, or confirming password policies.
+
+
+
 No output means the group is gone.
 
 
