@@ -141,3 +141,173 @@ For example using grep -i 'error' access.log which will match error, Error, and 
 I would filter out unwanted patterns by inverting the match condition so only relevant lines are returned
 
 For example using grep -v 'healthcheck' access.log which excludes all lines containing the word healthcheck and helps reduce noise in log analysis.
+
+
+
+
+# grep Practice
+
+## 1. Create a sample file
+
+```bash
+cat > /tmp/sample.txt << 'EOF'
+Error: Connection failed at 10:30:15
+Warning: High memory usage detected
+Info: Service started successfully
+ERROR: Database connection timeout
+Debug: Variable x = 42
+Critical: System overload at 10:45:22
+info: User logged in
+EOF
+```
+
+## 2. Search for a simple pattern
+
+```bash
+grep "Error" /tmp/sample.txt
+```
+```
+Error: Connection failed at 10:30:15
+```
+
+## 3. Ignore case (`-i`)
+
+```bash
+grep -i "error" /tmp/sample.txt
+```
+```
+Error: Connection failed at 10:30:15
+ERROR: Database connection timeout
+```
+
+## 4. Lines that start with "Error" (`^`)
+
+```bash
+grep "^Error" /tmp/sample.txt
+```
+```
+Error: Connection failed at 10:30:15
+```
+
+## 5. Lines that end with "22" (`$`)
+
+```bash
+grep "22$" /tmp/sample.txt
+```
+```
+Critical: System overload at 10:45:22
+```
+
+## 6. Timestamps (HH:MM:SS)
+
+```bash
+grep -E "[0-9]{2}:[0-9]{2}:[0-9]{2}" /tmp/sample.txt
+```
+```
+Error: Connection failed at 10:30:15
+Critical: System overload at 10:45:22
+```
+
+## 7. Error OR Warning (`-E` with `|`)
+
+```bash
+grep -E "Error|Warning" /tmp/sample.txt
+```
+```
+Error: Connection failed at 10:30:15
+Warning: High memory usage detected
+```
+
+## 8. All lines except "Info" (`-v`)
+
+```bash
+grep -v "Info" /tmp/sample.txt
+```
+Shows every line except `Info: Service started successfully`. The lowercase `info:` line still shows; use `-vi` to hide both.
+
+## 9. Count matching lines (`-c`)
+
+```bash
+grep -c "Error" /tmp/sample.txt
+```
+```
+1
+```
+(`-ci` gives `2`.)
+
+## 10. Show line numbers (`-n`)
+
+```bash
+grep -n "Error" /tmp/sample.txt
+```
+```
+1:Error: Connection failed at 10:30:15
+```
+
+## 11. 1 line before and after (`-C 1`)
+
+```bash
+grep -C 1 "Info" /tmp/sample.txt
+```
+```
+Warning: High memory usage detected
+Info: Service started successfully
+ERROR: Database connection timeout
+```
+(`-B 1` = only before, `-A 1` = only after.)
+
+## 12. Dot = any single character (`.`)
+
+```bash
+grep "Err.r" /tmp/sample.txt
+```
+```
+Error: Connection failed at 10:30:15
+```
+
+## 13. "Error" … anything … "timeout" (`.*`)
+
+```bash
+grep -i "Error.*timeout" /tmp/sample.txt
+```
+```
+ERROR: Database connection timeout
+```
+(Without `-i` there's no match, because the line says `ERROR`.)
+
+## 14. "User" as a whole word (`-w`)
+
+```bash
+grep -w "User" /tmp/sample.txt
+```
+```
+info: User logged in
+```
+(It won't match `Users` or `UserName`.)
+
+## 15. Search folders recursively (`-r`)
+
+```bash
+grep -r "Error" /tmp
+```
+```
+/tmp/sample.txt:Error: Connection failed at 10:30:15
+```
+(Add `2>/dev/null` to hide "Permission denied" errors.)
+
+---
+
+## Cheat sheet
+
+| Option | Meaning |
+|---|---|
+| `-i` | Ignore case |
+| `-v` | Invert (lines that **don't** match) |
+| `-c` | Count matching lines |
+| `-n` | Line numbers |
+| `-w` | Whole word |
+| `-r` | Search folders |
+| `-E` | Extended regex (`\|`, `{n}`) |
+| `-A` / `-B` / `-C` | Lines after / before / around |
+| `^` / `$` | Start / end of line |
+| `.` / `.*` | Any one character / anything |
