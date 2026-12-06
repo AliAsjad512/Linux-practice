@@ -142,3 +142,218 @@ For example using awk '{sum += $10; count++} END {print sum/count}' access.log t
 I would explicitly specify the fields to print and control formatting as needed
 
 For example using awk '{print $1, $7, $9}' access.log to print IP, request path, and status code or awk '{print "IP:", $1, "Status:", $9}' access.log to produce labeled output for better readability.
+
+
+
+
+
+# awk Practice
+
+## Key ideas
+
+| Item | Meaning |
+|---|---|
+| `$1`, `$2`, … | Field 1, field 2, … (split on spaces by default) |
+| `$0` | The whole line |
+| `$NF` | The last field |
+| `NR` | Line number (in `END`: the total number of lines) |
+| `-F':'` or `BEGIN {FS=":"}` | Use a different field separator |
+| `BEGIN {...}` | Runs **once, before** reading the file |
+| `END {...}` | Runs **once, after** reading the file |
+| `pattern {action}` | Runs the action only on lines that match the pattern |
+
+```
+Fields:  John  Doe  35  Engineering  75000
+          $1   $2   $3      $4       $5 = $NF
+```
+
+---
+
+## 1. Create the data file
+
+```bash
+cat > /tmp/data.txt << 'EOF'
+John Doe 35 Engineering 75000
+Jane Smith 28 Marketing 65000
+Bob Johnson 42 Sales 80000
+Alice Brown 31 Engineering 72000
+Charlie Wilson 39 HR 60000
+EOF
+```
+
+## 2. First names only
+
+```bash
+awk '{print $1}' /tmp/data.txt
+```
+```
+John
+Jane
+Bob
+Alice
+Charlie
+```
+
+## 3. Salary (last field)
+
+```bash
+awk '{print $NF}' /tmp/data.txt
+```
+```
+75000
+65000
+80000
+72000
+60000
+```
+
+## 4. First name + salary
+
+```bash
+awk '{print $1, $NF}' /tmp/data.txt
+```
+```
+John 75000
+Jane 65000
+...
+```
+(The comma prints a space between the fields.)
+
+## 5. Engineering department only
+
+```bash
+awk '$4 == "Engineering"' /tmp/data.txt
+```
+```
+John Doe 35 Engineering 75000
+Alice Brown 31 Engineering 72000
+```
+(With only a pattern and no `{action}`, awk prints the whole line.)
+
+## 6. Salary greater than 70000
+
+```bash
+awk '$NF > 70000' /tmp/data.txt
+```
+```
+John Doe 35 Engineering 75000
+Bob Johnson 42 Sales 80000
+Alice Brown 31 Engineering 72000
+```
+
+## 7. Line numbers (`NR`)
+
+```bash
+awk '{print NR, $0}' /tmp/data.txt
+```
+```
+1 John Doe 35 Engineering 75000
+2 Jane Smith 28 Marketing 65000
+...
+```
+
+## 8. Usernames from `/etc/passwd` (field separator)
+
+```bash
+awk -F':' '{print $1}' /etc/passwd | head -10
+```
+```
+root
+daemon
+bin
+...
+```
+- `/etc/passwd` uses `:` between fields, so set the separator with `-F':'` or `BEGIN {FS=":"}`.
+- `| head -10` shows only the first 10 lines.
+
+## 9. Total of all salaries (sum)
+
+```bash
+awk '{sum += $NF} END {print "Total", sum}' /tmp/data.txt
+```
+```
+Total 352000
+```
+- `sum += $NF` runs on every line. Variables start at 0 automatically.
+- `END` prints the result once, after the last line.
+
+## 10. Average salary
+
+```bash
+awk '{sum += $NF} END {print "Average", sum/NR}' /tmp/data.txt
+```
+```
+Average 70400
+```
+In `END`, `NR` = the total number of lines. In real scripts, guard against division by zero: `END {if (NR > 0) print sum/NR}`.
+
+## 11. Count employees per department (arrays)
+
+```bash
+awk '{count[$4]++} END {for (dept in count) print dept, count[dept]}' /tmp/data.txt
+```
+```
+Marketing 1
+Engineering 2
+Sales 1
+HR 1
+```
+- `count[$4]++` uses the department as a key and adds 1 for each line.
+- `for (dept in count)` loops over all the keys. The order can vary.
+- DevOps use: count errors by type, requests per IP, processes per user.
+
+## 12. Highest salary (max)
+
+```bash
+awk 'BEGIN {max=0} {if ($NF > max) max=$NF} END {print "Max", max}' /tmp/data.txt
+```
+```
+Max 80000
+```
+To keep the whole line too: `{if ($NF > max) {max=$NF; record=$0}}`
+
+## 13. Aligned columns (`printf`)
+
+```bash
+awk '{printf "%-15s %-15s $%d\n", $1, $2, $NF}' /tmp/data.txt
+```
+```
+John            Doe             $75000
+Jane            Smith           $65000
+Bob             Johnson         $80000
+```
+
+| Format | Meaning |
+|---|---|
+| `%-15s` | Text, left-aligned, 15 characters wide |
+| `%5d` | Whole number, right-aligned, 5 wide |
+| `%8.2f` | Decimal, 8 wide, 2 decimal places |
+| `\n` | New line (`printf` doesn't add one itself) |
+
+## 14. Names longer than 4 characters (`length`)
+
+```bash
+awk 'length($1) > 4 {print $1, length($1)}' /tmp/data.txt
+```
+```
+Alice 5
+Charlie 7
+```
+Other string functions: `substr()`, `index()`, `toupper()`, `tolower()`, `gsub()`.
+
+## 15. Convert to CSV with a header
+
+```bash
+awk 'BEGIN {print "Name,Department,Salary"} {print $1 "," $4 "," $NF}' /tmp/data.txt
+```
+```
+Name,Department,Salary
+John,Engineering,75000
+Jane,Marketing,65000
+...
+```
+Placing strings next to each other joins them: `$1 "," $4`.
+
+---
+
+> 💡 Tasks 13–15 show what awk can do. Most challenges are based on **tasks 1–12**.
