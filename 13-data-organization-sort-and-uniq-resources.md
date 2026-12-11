@@ -136,3 +136,226 @@ For example using sort file.txt | uniq -c | sort -nr which counts occurrences an
 I would apply reverse sorting so that the highest or last values appear first
 
 For example using sort -r file.txt for reverse alphabetical sorting or sort -nr file.txt for reverse numerical sorting which is commonly used when analyzing metrics or ranked data.
+
+
+# Sorting & Uniq – Practice Lab
+
+> `sort` and `uniq` only **show** the result; the original file doesn't change.
+> To save the result: `sort file > sorted.txt`
+
+---
+
+## 1. Create sample files for sorting exercises
+
+```bash
+cd /tmp
+
+cat > numbers.txt << 'EOF'
+42
+7
+100
+3
+25
+EOF
+
+cat > names.txt << 'EOF'
+charlie
+Alice
+bob
+alice
+Charlie
+bob
+EOF
+
+cat > employees.csv << 'EOF'
+John,IT,55000
+Sara,HR,48000
+Mike,IT,72000
+Anna,Finance,65000
+Tom,HR,51000
+EOF
+
+cat > duplicates.txt << 'EOF'
+apple
+apple
+banana
+apple
+cherry
+cherry
+banana
+EOF
+
+cat > sizes.txt << 'EOF'
+2M
+1K
+3G
+500K
+10M
+EOF
+
+cat > dates.txt << 'EOF'
+15 Mar 2024
+02 Jan 2024
+28 Dec 2023
+10 Mar 2024
+EOF
+```
+
+---
+
+## 2. Sort numbers in ascending order
+
+```bash
+sort -n numbers.txt
+```
+
+`-n` = numeric sort. Without it, `100` comes before `25` (sorted like text).
+
+---
+
+## 3. Sort numbers in descending order
+
+```bash
+sort -nr numbers.txt
+```
+
+`-r` = reverse (largest first).
+
+---
+
+## 4. Sort names alphabetically
+
+```bash
+sort names.txt
+```
+
+---
+
+## 5. Sort ignoring uppercase/lowercase differences
+
+```bash
+sort -f names.txt
+```
+
+`-f` = fold case, so `Alice` and `alice` sort together.
+
+---
+
+## 6. Sort and keep only unique lines
+
+```bash
+sort -u names.txt
+```
+
+`-u` = unique: removes duplicate lines (`bob` appears once).
+
+---
+
+## 7. Sort CSV by third column (salary)
+
+```bash
+sort -t',' -k3,3n employees.csv
+```
+
+- `-t','` = columns are separated by commas
+- `-k3,3n` = sort by column 3, as numbers
+
+---
+
+## 8. Sort by department, then by salary
+
+```bash
+sort -t',' -k2,2 -k3,3n employees.csv
+```
+
+First by column 2 (department); within the same department, by column 3 (salary).
+
+---
+
+## 9. Remove consecutive duplicate lines
+
+```bash
+uniq duplicates.txt
+```
+
+⚠️ `uniq` only removes duplicates that are **next to each other**. That's why it's usually used after `sort`.
+
+---
+
+## 10. Count how many times each line appears
+
+```bash
+sort duplicates.txt | uniq -c
+```
+
+Most frequent first:
+
+```bash
+sort duplicates.txt | uniq -c | sort -nr
+```
+
+---
+
+## 11. Display only lines that appear more than once
+
+```bash
+sort duplicates.txt | uniq -d
+```
+
+`-d` = duplicates only.
+
+---
+
+## 12. Display only lines that appear exactly once
+
+```bash
+sort duplicates.txt | uniq -u
+```
+
+`-u` = unique only (lines with no duplicates).
+
+---
+
+## 13. Find top memory-consuming processes
+
+```bash
+ps aux --sort=-%mem | head
+```
+
+Or with `sort` (column 4 = %MEM):
+
+```bash
+ps aux | sort -k4 -nr | head
+```
+
+---
+
+## 14. Sort file sizes like 1K, 2M, 3G
+
+```bash
+sort -h sizes.txt
+```
+
+`-h` = human-readable sizes. Common use: `du -sh * | sort -h`
+
+---
+
+## 15. Sort dates with month names
+
+```bash
+sort -k3,3n -k2,2M -k1,1n dates.txt
+```
+
+- `-k3,3n` = year
+- `-k2,2M` = month name (`M` understands Jan, Feb, Mar…)
+- `-k1,1n` = day
+
+---
+
+## Mac note
+
+`sort` and `uniq` work the same on Mac, except task 13: `ps aux --sort` is Linux only. On Mac use:
+
+```bash
+ps aux | sort -k4 -nr | head
+```
