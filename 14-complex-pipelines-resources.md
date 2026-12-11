@@ -127,3 +127,150 @@ For example using awk '$9 == 200 {sum += $10; count++} END {print sum/count}' ac
 I would first exclude irrelevant patterns and then continue processing the remaining data for analysis
 
 For example using grep -v 'healthcheck' access.log | awk '{print $1}' | sort | uniq -c which removes noise and then analyzes traffic distribution based on IP addresses.
+
+
+
+# Pipes, Redirection & xargs – Practice Lab
+
+> `|` (pipe) sends the output of one command into the next command.
+
+---
+
+## 1. Create a simple command pipeline
+
+```bash
+ls -l /etc | head -5
+```
+
+`ls` lists `/etc`, and `head -5` keeps only the first 5 lines.
+
+---
+
+## 2. Count word frequency in text
+
+```bash
+cat > /tmp/sample.txt << 'EOF'
+the cat sat on the mat
+the dog sat on the log
+EOF
+
+cat /tmp/sample.txt | tr ' ' '\n' | sort | uniq -c | sort -nr
+```
+
+- `tr ' ' '\n'` = one word per line
+- `sort | uniq -c` = count each word
+- `sort -nr` = most frequent first
+
+---
+
+## 3. Find and count specific processes
+
+```bash
+ps aux | grep -c "[b]ash"
+```
+
+`-c` = count matching lines. Or simply: `pgrep -c bash`
+
+---
+
+## 4. Save output to file while processing
+
+```bash
+ls -l /etc | tee /tmp/etc_list.txt | wc -l
+```
+
+`tee` saves the output to a file **and** passes it on to the next command.
+
+---
+
+## 5. Suppress errors while processing
+
+```bash
+find / -name "*.conf" 2>/dev/null | head
+```
+
+`2>/dev/null` throws away error messages (like "Permission denied").
+
+---
+
+## 6. Execute commands for each input line
+
+```bash
+ls /tmp/*.txt | xargs wc -l
+```
+
+`xargs` turns input lines into arguments for the next command. One at a time:
+
+```bash
+ls /tmp/*.txt | xargs -I {} echo "Processing {}"
+```
+
+---
+
+## 7. Process multiple items in parallel
+
+```bash
+seq 1 4 | xargs -P 4 -I {} sh -c 'sleep 2; echo "Job {} done"'
+```
+
+`-P 4` = run up to 4 at the same time, so all 4 jobs finish in about 2 seconds instead of 8.
+
+---
+
+## 8. Capture command output in variable
+
+```bash
+FILE_COUNT=$(ls /etc | wc -l)
+echo "There are $FILE_COUNT items in /etc"
+```
+
+`$( )` runs a command and stores its output.
+
+---
+
+## 9. Use command output as file input
+
+```bash
+diff <(ls /etc) <(ls /usr)
+```
+
+`<( )` makes a command's output behave like a file (process substitution).
+
+---
+
+## 10. Combine stdout and stderr for processing
+
+```bash
+ls /etc /fake 2>&1 | grep -i "no such"
+```
+
+`2>&1` sends errors into the same stream as normal output, so `grep` can search both.
+
+---
+
+## 11. Provide multi-line input to commands
+
+```bash
+sort << 'EOF'
+banana
+apple
+cherry
+EOF
+```
+
+`<< 'EOF'` (here-document) feeds several lines into a command until it reaches `EOF`.
+
+---
+
+## 12. Build a multi-stage data processing pipeline
+
+```bash
+cut -d: -f7 /etc/passwd | sort | uniq -c | sort -nr
+```
+
+Counts how many users use each login shell:
+
+1. `cut -d: -f7` = take column 7 (the shell)
+2. `sort` = group the same shells together
+3. `uniq -c` = count each one
+4. `sort -nr` = most common first
