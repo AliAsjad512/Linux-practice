@@ -270,3 +270,126 @@ The basic checklist is simple:
 - client connecting to the correct server IP
 
 Keep the private key private. Put only the public key on the server.
+
+
+
+
+# Package Management with apt – Practice Lab
+
+> Commands are for Ubuntu/Debian (`apt`). In the lab you're root, so no `sudo` is needed; on a normal server, add `sudo`.
+
+---
+
+## 1. Check which user is running commands in the lab terminal
+
+```bash
+whoami
+```
+
+Installing software needs root, so confirm who you are first.
+
+---
+
+## 2. Read the operating system information
+
+```bash
+cat /etc/os-release
+```
+
+Tells you the distribution (Ubuntu, RHEL…), which decides the package manager: `apt` or `dnf`.
+
+---
+
+## 3. Refresh apt's package list
+
+```bash
+apt update
+```
+
+Downloads the latest list of available packages. It doesn't install or upgrade anything.
+
+---
+
+## 4. Search for the tree package
+
+```bash
+apt search tree
+```
+
+Finds packages whose name or description matches `tree`.
+
+---
+
+## 5. Show package details before installing
+
+```bash
+apt show tree
+```
+
+Shows the version, size, description and dependencies, so you know what you're installing.
+
+---
+
+## 6. Install the tree package
+
+```bash
+apt install -y tree
+```
+
+`-y` answers "yes" to the confirmation prompt automatically.
+
+---
+
+## 7. Confirm that the installed command exists and works
+
+```bash
+which tree
+tree --version
+```
+
+`which` shows where the command was installed; `--version` proves it runs.
+
+---
+
+## 8. Create a small folder structure and view it with tree
+
+```bash
+mkdir -p /tmp/treedemo/{app,logs,config}
+touch /tmp/treedemo/app/main.py /tmp/treedemo/config/settings.conf
+tree /tmp/treedemo
+```
+
+`tree` shows folders and files as a visual tree.
+
+---
+
+## 9. Remove the tree package after testing it
+
+```bash
+apt remove -y tree
+which tree
+```
+
+`which` printing nothing confirms it's gone. To also delete its config files: `apt purge -y tree`.
+
+---
+
+## 10. Review how apt, yum, and dnf relate to each other
+
+| Distribution family | Package format | Package manager |
+|---|---|---|
+| Ubuntu / Debian | `.deb` | `apt` |
+| RHEL / CentOS 7 (older) | `.rpm` | `yum` |
+| RHEL 8+ / Rocky / Fedora | `.rpm` | `dnf` (replaced `yum`) |
+
+The same tasks in each:
+
+| Task | apt | dnf (yum) |
+|---|---|---|
+| Refresh list | `apt update` | `dnf makecache` |
+| Search | `apt search tree` | `dnf search tree` |
+| Details | `apt show tree` | `dnf info tree` |
+| Install | `apt install tree` | `dnf install tree` |
+| Remove | `apt remove tree` | `dnf remove tree` |
+
+For the RHCSA exam, use `dnf`.
